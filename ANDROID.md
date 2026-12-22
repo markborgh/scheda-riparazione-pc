@@ -18,7 +18,7 @@ www/index.html  →  Capacitor  →  android/  →  APK
 
 ## Build in locale
 
-Prerequisiti: Java 17, Android SDK (Android Studio), Node 20+.
+Prerequisiti: Java 21, Android SDK (Android Studio), Node 20+.
 
 ```bash
 npm install          # dipendenze (Capacitor, @capacitor/assets)
