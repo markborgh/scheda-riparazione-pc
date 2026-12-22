@@ -1,0 +1,23 @@
+{
+  "name": "scheda-riparazione-pc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scheda di Riparazione PC — app Android (Capacitor)",
+  "license": "MIT",
+  "scripts": {
+    "copy": "node scripts/copy-web.js",
+    "sync": "npm run copy && npx cap sync",
+    "icons": "npx @capacitor/assets generate --android --iconBackgroundColor \"#141c28\" --iconBackgroundColorDark \"#141c28\" --splashBackgroundColor \"#050a07\" --splashBackgroundColorDark \"#050a07\"",
+    "open:android": "npx cap open android",
+    "build:android": "cd android && ./gradlew assembleDebug",
+    "clean": "cd android && ./gradlew clean"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.7.1"
+  }
+}

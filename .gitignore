@@ -1,0 +1,17 @@
+# Dipendenze / build
+node_modules/
+www/index.html
+
+# Android build output
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+android/local.properties
+android/app/release/
+
+# IDE
+.idea/
+.vscode/
+*.log
+assets/icon-source.png

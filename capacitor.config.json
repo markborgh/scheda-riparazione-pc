@@ -1,0 +1,9 @@
+{
+  "appId": "it.schedariparazionepc.app",
+  "appName": "Scheda Riparazione PC",
+  "webDir": "www",
+  "bundledWebRuntime": true,
+  "android": {
+    "allowMixedContent": false
+  }
+}

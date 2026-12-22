@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050a07">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scheda Riparazione PC">
+<title>Scheda Riparazione PC — Report offline</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141c28'/%3E%3Cpath d='M22.5 8.5a5 5 0 0 0-6.6 6.6L8 23v1h1l7.9-7.9a5 5 0 0 0 6.6-6.6l-3.3 3.3-2.4-2.4 2-2.7z' fill='%23f0a63c'/%3E%3C/svg%3E">
+<style>
+/* ══════════════════════════════════════════
+   SCHEDA RIPARAZIONE PC — Terminal edition
+   Musica: fosforo verde, scanline, monospace
+   ══════════════════════════════════════════ */
+:root{
+  --bg:#050a07;
+  --bg-2:#080f0a;
+  --panel:#0b120d;
+  --panel-2:#101812;
+  --panel-3:#152016;
+  --border:#223427;
+  --border-soft:#17251b;
+  --border-strong:#2e4a38;
+  --text:#c7f2cd;
+  --text-bright:#dcffde;
+  --muted:#5e7e66;
+  --muted-2:#90a98d;
+  --green:#33ff66;
+  --green-deep:#19c95a;
+  --amber:#ffcc66;
+  --orange:#ff9933;
+  --red:#ff5545;
+  --cyan:#4fd8ff;
+  --mono:'Cascadia Code','Cascadia Mono','JetBrains Mono','SF Mono','Consolas','Menlo','Courier New',monospace;
+  --shadow:0 14px 44px rgba(0,0,0,.55);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  font-family:var(--mono);
+  font-size:13.5px;
+  background:
+    radial-gradient(1100px 620px at 80% -10%, rgba(51,255,102,.07), transparent 60%),
+    radial-gradient(900px 700px at -10% 110%, rgba(31,80,50,.12), transparent 55%),
+    var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  padding-bottom:44px;
+}
+/* scanline CRT */
+body::after{
+  content:''; position:fixed; inset:0; z-index:800; pointer-events:none;
+  background:repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0,0,0,.28) 3px, rgba(0,0,0,.28) 4px);
+  opacity:.5;
+}
+body::before{
+  content:''; position:fixed; left:0; right:0; height:130px; z-index:799; pointer-events:none;
+  background:linear-gradient(to bottom, transparent 0%, rgba(51,255,102,.05) 50%, transparent 100%);
+  animation:sweep 9s linear infinite;
+}
+@keyframes sweep{ from{ top:-18%; } to{ top:118%; } }
+::selection{background:rgba(51,255,102,.28); color:#eaffed;}
+button{font-family:inherit;cursor:pointer;}
+input,textarea,select{font-family:inherit;}
+
+/* ── Topbar ─────────────────────────────────── */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  display:flex;align-items:center;gap:16px;
+  padding:10px 18px;
+  background:rgba(5,10,7,.92);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--border);
+  box-shadow:0 6px 24px rgba(0,0,0,.5);
+}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:inherit;}
+.brand-icon{
+  width:38px;height:38px;flex:none;border-radius:6px;
+  background:linear-gradient(160deg,#0f1a12,#152016);
+  border:1px solid var(--border-strong);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 16px rgba(51,255,102,.14) inset;
+}
+.brand h1{font-size:16px;letter-spacing:.5px;font-weight:700;line-height:1.1;text-shadow:0 0 12px rgba(51,255,102,.4);}
+.brand h1 .accent{color:var(--green);}
+.brand small{display:block;font-size:10px;color:var(--muted);letter-spacing:1.8px;text-transform:uppercase;margin-top:2px;font-weight:600;}
+.topbar-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.save-state{font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:6px;letter-spacing:.6px;text-transform:uppercase;}
+.save-state .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 9px var(--green);}
+.save-state.off .dot{background:var(--muted);box-shadow:none;}
+.cursor{display:inline-block;width:8px;height:15px;background:var(--green);vertical-align:text-bottom;animation:blink 1.1s step-end infinite;margin-left:6px;box-shadow:0 0 8px var(--green);}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+
+/* ── Layout ─────────────────────────────────── */
+.layout{
+  display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;
+  max-width:1480px;margin:0 auto;padding:16px 18px 50px;
+  align-items:start;
+}
+
+/* ── Sidebar ────────────────────────────────── */
+.sidebar{position:sticky;top:64px;display:flex;flex-direction:column;gap:11px;}
+.btn{
+  appearance:none;border:1px solid var(--border-strong);background:var(--panel-2);color:var(--text);
+  padding:9px 14px;border-radius:5px;font-size:12px;font-weight:600;letter-spacing:.6px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:all .15s ease;white-space:nowrap;text-transform:uppercase;
+  box-shadow:0 2px 10px rgba(0,0,0,.35);
+}
+.btn:hover{border-color:var(--green);color:var(--text-bright);box-shadow:0 4px 18px rgba(51,255,102,.22);transform:translateY(-1px);}
+.btn:active{transform:translateY(0);}
+.btn.primary{
+  background:linear-gradient(180deg,#35ff72,#22c457);
+  border-color:#62ff9b;color:#03170b;font-weight:700;letter-spacing:1.1px;
+  box-shadow:0 0 20px rgba(51,255,102,.30), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.btn.primary:hover{box-shadow:0 0 30px rgba(51,255,102,.42), inset 0 1px 0 rgba(255,255,255,.45);}
+.btn.ghost{background:transparent;color:var(--muted-2);border-color:var(--border);}
+.btn.ghost:hover{color:var(--text-bright);border-color:var(--green);}
+.btn.danger{border-color:#4a2b28;color:#ff9a8a;background:#1f100f;}
+.btn.danger:hover{border-color:var(--red);background:#2b1615;color:#ffc7b8;box-shadow:0 0 18px rgba(255,85,69,.28);}
+.btn.small{padding:7px 11px;font-size:11px;border-radius:4px;}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none;}
+.new-btn{width:100%;justify-content:center;padding:12px 16px;font-size:12.5px;}
+
+.search-wrap{position:relative;}
+.search-wrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted);pointer-events:none;}
+.search-input{
+  width:100%;background:var(--panel);border:1px solid var(--border);color:var(--text);
+  border-radius:5px;padding:9px 12px 9px 34px;font-size:12.5px;outline:none;font-family:var(--mono);
+}
+.search-input:focus{border-color:var(--green);box-shadow:0 0 0 2px rgba(51,255,102,.18), inset 0 0 12px rgba(51,255,102,.05);}
+.search-input::placeholder{color:var(--muted);}
+
+.stats{display:flex;gap:7px;font-size:11px;color:var(--muted);flex-wrap:wrap;}
+.stats span{padding:4px 8px;background:var(--panel);border:1px solid var(--border-soft);border-radius:4px;letter-spacing:.6px;}
+
+.report-list{
+  display:flex;flex-direction:column;gap:7px;
+  max-height:calc(100vh - 330px);overflow-y:auto;padding-right:4px;
+  scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent;
+}
+.report-list::-webkit-scrollbar{width:8px;}
+.report-list::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:6px;}
+.report-item{
+  width:100%;text-align:left;background:var(--panel);border:1px solid var(--border-soft);
+  border-radius:5px;padding:9px 11px;cursor:pointer;transition:all .15s ease;color:var(--text);
+  display:flex;flex-direction:column;gap:5px;
+}
+.report-item:hover{border-color:var(--green);transform:translateX(2px);}
+.report-item.active{
+  border-color:var(--green);background:var(--panel-3);
+  box-shadow:0 0 0 1px var(--green), 0 0 20px rgba(51,255,102,.15);
+}
+.report-item .ri-top{display:flex;align-items:center;gap:8px;}
+.status-dot{width:9px;height:9px;border-radius:50%;flex:none;}
+.status-attesa{background:var(--muted-2);box-shadow:0 0 7px rgba(144,169,141,.7);}
+.status-lavorazione{background:var(--amber);box-shadow:0 0 8px rgba(255,204,102,.7);}
+.status-consegnato{background:var(--green);box-shadow:0 0 8px rgba(51,255,102,.7);}
+.ri-title{font-weight:700;font-size:12.5px;line-height:1.3;}
+.ri-sub{font-size:10.5px;color:var(--muted);letter-spacing:.4px;}
+.ri-bar{height:5px;border-radius:3px;background:#08110b;overflow:hidden;border:1px solid var(--border-soft);}
+.ri-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green-deep),var(--green));border-radius:3px;transition:width .3s ease;box-shadow:0 0 8px rgba(51,255,102,.5);}
+.list-empty{color:var(--muted);font-size:12px;text-align:center;padding:26px 12px;border:1px dashed var(--border-strong);border-radius:5px;}
+
+/* ── Main / editor ─────────────────────────── */
+main{min-width:0;}
+.empty-state{
+  text-align:center;padding:54px 22px;border:1px dashed var(--border-strong);border-radius:6px;background:rgba(11,18,13,.6);
+}
+.empty-state .big{font-size:38px;margin-bottom:12px;color:var(--green);text-shadow:0 0 20px rgba(51,255,102,.5);}
+.empty-state h2{font-size:20px;margin-bottom:8px;text-shadow:0 0 12px rgba(51,255,102,.4);}
+.empty-state p{color:var(--muted);max-width:460px;margin:0 auto 20px;line-height:1.65;font-size:12.5px;}
+
+.report-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px;}
+.report-head .rh-title{flex:1;min-width:220px;}
+.report-head h2{
+  font-size:21px;line-height:1.2;letter-spacing:.4px;font-weight:700;
+  text-shadow:0 0 14px rgba(51,255,102,.4);text-transform:uppercase;
+}
+.report-head .rh-meta{margin-top:7px;color:var(--muted-2);font-size:11.5px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;}
+.rh-meta .chip{display:flex;align-items:center;gap:6px;}
+.badge{
+  display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:1px;
+  padding:4px 10px;border-radius:4px;text-transform:uppercase;
+}
+.badge.attesa{background:rgba(144,169,141,.14);color:#c9d9c6;border:1px solid rgba(144,169,141,.4);}
+.badge.lavorazione{background:rgba(255,204,102,.12);color:#ffe9b3;border:1px solid rgba(255,204,102,.45);}
+.badge.consegnato{background:rgba(51,255,102,.12);color:#a6ffca;border:1px solid rgba(51,255,102,.45);}
+
+.rh-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+
+/* term progress */
+.progress-card{
+  background:var(--panel);border:1px solid var(--border);border-radius:6px;
+  padding:13px 15px;margin-bottom:14px;box-shadow:var(--shadow);
+}
+.progress-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:12px;}
+.progress-top .p-title{font-size:10.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);}
+.progress-top .p-pct{font-size:12.5px;font-weight:700;color:var(--green);text-shadow:0 0 10px rgba(51,255,102,.5);letter-spacing:.8px;}
+.term-bar{
+  font-size:16px;letter-spacing:.28em;color:var(--green);white-space:nowrap;overflow:hidden;
+  text-shadow:0 0 10px rgba(51,255,102,.55);
+}
+.progress-hint{font-size:11px;color:var(--muted);margin-top:8px;letter-spacing:.4px;}
+
+.card{
+  position:relative;
+  background:var(--panel);border:1px solid var(--border);border-radius:6px;
+  padding:16px;margin-bottom:13px;box-shadow:var(--shadow);
+}
+.card::before,.card::after{content:'+';position:absolute;color:var(--border-strong);font-size:13px;line-height:1;pointer-events:none;}
+.card::before{top:-7px;left:-6px;}
+.card::after{bottom:-8px;right:-6px;}
+
+.battery-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px;line-height:1.4;}
+.battery-table th,.battery-table td{border:1px solid rgba(34,52,39,.9);padding:7px 10px;text-align:left;vertical-align:middle;}
+.battery-table th{background:rgba(51,255,102,.07);color:var(--green);font-size:10px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700;white-space:nowrap;width:37%;}
+.battery-table td{background:#080d09;color:var(--text-bright);}
+.battery-table .f-input{background:transparent;border:1px solid transparent;border-radius:4px;padding:5px 6px;outline:none;font-size:12.5px;color:var(--text-bright);font-family:inherit;width:100%;min-width:0;}
+.battery-table .f-input:hover{border-color:var(--border-soft);}
+.battery-table .f-input:focus{border-color:var(--green);background:rgba(51,255,102,.06);box-shadow:0 0 8px rgba(51,255,102,.18);}
+.battery-table select.f-input{cursor:pointer;background:#080d09;}
+@media (max-width:600px){
+  .battery-table th{width:44%;font-size:9px;}
+  .battery-table th,.battery-table td{padding:6px 7px;font-size:11px;}
+}
+
+.card-title{
+  display:flex;align-items:center;gap:9px;font-size:11px;font-weight:700;
+  letter-spacing:1.6px;text-transform:uppercase;color:var(--muted-2);margin-bottom:13px;
+}
+.card-title .cmnt{color:var(--green);font-weight:700;}
+.card-title .n{color:var(--muted);font-weight:400;font-size:9px;letter-spacing:.4px;}
+.card-title svg{width:14px;height:14px;color:var(--green);}
+
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;}
+.field{display:flex;flex-direction:column;gap:4px;}
+.field.full{grid-column:1/-1;}
+label.f-label{font-size:9.5px;font-weight:600;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;}
+input.f-input,select.f-input,textarea.f-input{
+  width:100%;min-width:0;
+  background:#080d09;border:1px solid var(--border);color:var(--text-bright);border-radius:4px;
+  padding:9px 11px;font-size:12.5px;outline:none;font-family:var(--mono);
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+input.f-input:focus,select.f-input:focus,textarea.f-input:focus{
+  border-color:var(--green);box-shadow:0 0 0 2px rgba(51,255,102,.16), inset 0 0 12px rgba(51,255,102,.05);
+}
+input.f-input::placeholder,textarea.f-input::placeholder{color:#3d4d40;}
+textarea.f-input{resize:vertical;min-height:76px;line-height:1.55;}
+select.f-input{
+  appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size:5px 5px;background-repeat:no-repeat;padding-right:32px;
+}
+
+/* sensors */
+.sensors-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+.sensors-grid .field{padding:9px;background:var(--panel-2);border:1px solid var(--border-soft);border-radius:4px;}
+.sensors-grid label.f-label{display:block;}
+.sensors-grid input.f-input,.sensors-grid select.f-input{padding:7px 9px;font-size:12px;background:#080d09;}
+.sensors-grid .field.span2{grid-column:span 2;}
+.sensors-grid .field.span4{grid-column:1/-1;}
+.sensor-hint{display:flex;gap:10px;flex-wrap:wrap;margin-top:11px;font-size:10.5px;color:var(--muted);letter-spacing:.6px;}
+.sensor-hint b{color:var(--amber);font-weight:700;}
+.sensor-hint .ok{color:var(--green);}
+
+/* ── Checklist (2 colonne) ─────────────────── */
+.checklist-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;align-items:start;}
+.check-section{
+  background:var(--panel);border:1px solid var(--border);border-radius:6px;
+  overflow:hidden;box-shadow:var(--shadow);position:relative;
+}
+.check-head{
+  display:flex;align-items:center;gap:10px;padding:11px 13px;
+  border-bottom:1px solid var(--border-soft);
+  background:linear-gradient(180deg,rgba(51,255,102,.06),transparent);
+}
+.check-head .num{
+  flex:none;width:28px;height:28px;border-radius:4px;display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:11px;color:var(--green);
+  background:rgba(51,255,102,.1);border:1px solid rgba(51,255,102,.3);
+  text-shadow:0 0 8px rgba(51,255,102,.5);
+}
+.check-head h3{font-size:12.5px;font-weight:700;flex:1;text-transform:uppercase;letter-spacing:.6px;line-height:1.3;}
+.check-head .sec-count{font-size:10.5px;color:var(--muted);letter-spacing:.6px;}
+.check-toggle-all{
+  font-size:10px;font-weight:600;color:var(--muted-2);background:var(--panel-2);
+  border:1px solid var(--border);border-radius:4px;padding:5px 8px;transition:all .15s;letter-spacing:.4px;
+}
+.check-toggle-all:hover{border-color:var(--green);color:var(--text-bright);}
+
+.check-items{padding:4px 6px 6px;}
+.check-item{
+  display:flex;align-items:flex-start;gap:10px;padding:8px 9px;border-radius:4px;
+  border-bottom:1px solid rgba(34,52,39,.7);transition:background .12s ease;
+}
+.check-item:last-of-type{border-bottom:none;}
+.check-item:hover{background:rgba(51,255,102,.04);}
+.chk{flex:none;position:relative;padding-top:1px;cursor:pointer;}
+.chk input{position:absolute;opacity:0;width:0;height:0;}
+.chk .box{
+  width:20px;height:20px;border-radius:3px;border:1.5px solid #2a3d30;display:flex;align-items:center;justify-content:center;
+  transition:all .18s ease;background:#071009;color:transparent;font-size:12px;font-weight:800;flex:none;
+}
+.chk input:checked + .box{
+  background:var(--green);border-color:var(--green);color:#06130b;font-size:13px;
+  box-shadow:0 0 14px rgba(51,255,102,.55), inset 0 0 4px rgba(0,0,0,.35);
+  animation:box-pop .18s cubic-bezier(.2,1.6,.3,1) both;
+}
+.chk input:focus-visible + .box{outline:2px solid var(--green);outline-offset:2px;}
+@keyframes box-pop{0%{transform:scale(.6);}60%{transform:scale(1.2);}100%{transform:scale(1);}}
+.check-body{flex:1;min-width:0;}
+.check-label{
+  font-size:12.5px;line-height:1.4;color:var(--text-bright);transition:color .2s ease;cursor:pointer;
+}
+.check-item.done{
+  background:linear-gradient(90deg,rgba(51,255,102,.17),rgba(51,255,102,.06) 55%,rgba(51,255,102,.02));
+  box-shadow:inset 3px 0 0 var(--green);
+}
+.check-item.done .check-label{color:var(--green);text-decoration:line-through;text-decoration-color:rgba(51,255,102,.55);}
+.auto-tag{
+  display:inline-block;font-size:9px;letter-spacing:.8px;color:var(--cyan);border:1px solid rgba(79,216,255,.35);
+  background:rgba(79,216,255,.08);border-radius:3px;padding:1px 5px;margin-left:6px;vertical-align:1px;text-transform:uppercase;
+}
+.note-input{
+  margin-top:4px;width:100%;background:transparent;border:none;border-left:2px solid var(--border-soft);
+  color:#b6e4c2;font-size:11.5px;padding:3px 0 3px 8px;outline:none;transition:border-color .15s;
+  font-family:var(--mono);
+}
+.note-input::placeholder{color:#3d4d40;font-style:italic;}
+.note-input:focus{border-color:var(--green);color:var(--text-bright);}
+.remove-custom{
+  flex:none;background:transparent;border:none;color:#7a4b45;padding:3px 6px;border-radius:4px;
+  font-size:17px;line-height:1;opacity:.7;transition:all .15s;
+}
+.remove-custom:hover{opacity:1;color:var(--red);background:rgba(255,85,69,.12);}
+.add-item{
+  margin:5px 11px 10px;width:calc(100% - 22px);background:transparent;border:1px dashed var(--border-strong);
+  color:var(--muted);border-radius:4px;padding:8px;font-size:10.5px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;transition:all .15s;
+}
+.add-item:hover{border-color:var(--green);color:var(--green);}
+.add-form{display:flex;gap:7px;margin:5px 11px 10px;}
+.add-form input{
+  flex:1;background:#080d09;border:1px solid var(--border);color:var(--text-bright);border-radius:4px;
+  padding:8px 10px;font-size:11.5px;outline:none;font-family:var(--mono);
+}
+.add-form input:focus{border-color:var(--green);}
+
+/* notes */
+.notes-grid{display:grid;grid-template-columns:1fr;gap:12px;}
+.sig-row{display:grid;grid-template-columns:1fr 180px;gap:14px;align-items:end;}
+.sig-line{border-bottom:1.5px solid #2a4030;min-height:42px;padding-top:36px;font-size:12.5px;color:var(--text-bright);}
+.sig-caption{font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-top:5px;}
+
+.banner-offline{
+  display:none;align-items:center;gap:10px;padding:10px 18px;font-size:11.5px;
+  background:rgba(255,204,102,.12);border-bottom:1px solid rgba(255,204,102,.4);color:#ffe9b3;
+}
+.banner-offline.show{display:flex;}
+
+/* ── Toast ─────────────────────────────────── */
+#toast-wrap{position:fixed;bottom:52px;right:18px;z-index:100;display:flex;flex-direction:column;gap:9px;pointer-events:none;}
+.toast{
+  background:#0d1a10;border:1px solid var(--border-strong);border-left:3px solid var(--green);
+  color:var(--text-bright);padding:10px 14px;border-radius:4px;font-size:11.5px;box-shadow:0 12px 30px rgba(0,0,0,.5);
+  animation:toast-in .3s cubic-bezier(.2,1.2,.3,1) both;max-width:340px;pointer-events:auto;font-family:var(--mono);
+}
+.toast.error{border-left-color:var(--red);}
+@keyframes toast-in{from{opacity:0;transform:translateX(24px);}to{opacity:1;transform:none;}}
+
+/* ── Modal ──────────────────────────────────── */
+#modal-root{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:18px;}
+#modal-root.open{display:flex;}
+.modal-backdrop{position:absolute;inset:0;background:rgba(2,6,3,.78);backdrop-filter:blur(4px);}
+.modal{
+  position:relative;background:var(--panel-2);border:1px solid var(--border-strong);border-radius:6px;
+  padding:22px;max-width:430px;width:100%;box-shadow:0 30px 70px rgba(0,0,0,.65), 0 0 40px rgba(51,255,102,.1);
+  animation:modal-in .25s cubic-bezier(.2,1.2,.3,1) both;
+}
+@keyframes modal-in{from{opacity:0;transform:translateY(12px) scale(.97);}to{opacity:1;transform:none;}}
+.modal h3{font-size:15px;margin-bottom:8px;text-shadow:0 0 10px rgba(51,255,102,.4);}
+.modal p{color:var(--muted-2);font-size:12px;line-height:1.55;margin-bottom:18px;}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;}
+
+.about-note{font-size:10.5px;color:var(--muted);text-align:center;letter-spacing:.5px;}
+
+/* ── Statusbar ───────────────────────────────── */
+.statusbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:45;
+  background:#04080580;
+  background:rgba(4,8,5,.96);
+  border-top:1px solid var(--border);
+  font-size:10px;letter-spacing:1.2px;color:#7fe08e;text-transform:uppercase;
+  display:flex;gap:18px;align-items:center;padding:5px 16px;
+  backdrop-filter:blur(6px);white-space:nowrap;overflow:hidden;
+  text-shadow:0 0 7px rgba(51,255,102,.35);
+}
+.statusbar .sb-item{display:flex;align-items:center;gap:6px;}
+.statusbar .sb-item b{color:var(--green);font-weight:700;}
+.statusbar .sb-spacer{flex:1;}
+.statusbar .sb-status{color:var(--green);}
+
+/* ── Print ──────────────────────────────────── */
+#print-area{display:none;}
+@page{size:A4;margin:5mm;}
+@media print{
+  @page{size:A4;margin:5mm;}
+  html,body{background:#fff !important;color:#111;}
+  body::after,body::before,#app,#toast-wrap,#modal-root,.banner-offline,.statusbar{display:none !important;}
+  #print-area{display:block !important;background:#fff;color:#111;font-family:'Segoe UI',system-ui,Arial,sans-serif;font-size:9px;line-height:1.32;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .p-sheet{position:relative;}
+  .p-header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid #1a2334;padding-bottom:5px;margin-bottom:6px;}
+  .p-brand{font-size:7.5px;font-weight:800;letter-spacing:1.8px;color:#94602a;text-transform:uppercase;}
+  .p-title{font-size:17px;font-weight:800;letter-spacing:.2px;color:#1a2334;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .p-meta{text-align:right;font-size:8px;color:#555;line-height:1.4;flex:none;}
+  .p-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px;font-size:8.5px;margin-bottom:5px;}
+  .p-grid div{display:flex;gap:6px;padding:2px 0;border-bottom:1px dotted #ddd6c2;min-width:0;}
+  .p-grid .k{color:#777;font-weight:700;text-transform:uppercase;font-size:6.8px;letter-spacing:.4px;flex:none;width:76px;}
+  .p-grid .v{flex:1;font-weight:600;color:#222;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .p-progress{font-size:9px;font-weight:700;color:#1a2334;margin-bottom:5px;}
+  .p-inputnote{background:#faf7ef;border:1px solid #e6ddc4;border-radius:3px;padding:4px 6px;font-size:8.5px;line-height:1.35;margin-bottom:5px;white-space:pre-wrap;word-break:break-word;}
+  .p-battery-sec{grid-column:1 / -1;margin-top:2px;}
+  .p-battery{width:100%;border-collapse:collapse;font-size:8.5px;margin:2px 0 4px;}
+  .p-battery th,.p-battery td{border:1px solid #e8e2d0;padding:2.5px 6px;text-align:left;color:#222;}
+  .p-battery td:first-child{color:#777;font-weight:700;text-transform:uppercase;font-size:6.8px;letter-spacing:.4px;width:32%;}
+  .p-battery td:last-child{font-weight:600;}
+  .p-sensors-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 12px;font-size:8.5px;margin:2px 0 4px;}
+  .p-sensors-grid .p-sg{display:flex;gap:6px;padding:1.5px 0;border-bottom:1px dotted #e8e2d0;min-width:0;}
+  .p-sensors-grid .k{color:#777;font-weight:700;text-transform:uppercase;font-size:6.8px;letter-spacing:.4px;flex:none;width:84px;overflow:hidden;}
+  .p-sensors-grid .v{font-weight:600;color:#222;}
+  .p-sections{column-count:2;column-gap:7px;}
+  .p-section{break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid;margin-bottom:5px;}
+  .p-section h2{font-size:8.5px;letter-spacing:.7px;text-transform:uppercase;color:#1a2334;border-bottom:1px solid #1a2334;padding-bottom:2px;margin-bottom:3px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:800;}
+  .p-section h2 .p-count{font-weight:600;font-size:7.5px;color:#888;letter-spacing:.2px;white-space:nowrap;}
+  .p-item{display:flex;gap:6px;align-items:flex-start;padding:1.8px 1px;border-bottom:1px dotted #eee7d3;font-size:8.5px;}
+  .p-item:last-child{border-bottom:none;}
+  .p-box{flex:none;width:10px;height:10px;border:1.4px solid #1a2334;border-radius:2px;display:inline-flex;align-items:center;justify-content:center;margin-top:2px;font-size:7px;color:#fff;line-height:1;font-weight:800;}
+  .p-item.done .p-box{background:#1a2334;}
+  .p-item .p-label{flex:1;line-height:1.25;color:#222;}
+  .p-item.done .p-label{color:#5a6660;}
+  .p-item .p-note{display:block;font-size:7.5px;color:#666;margin-top:1px;font-style:italic;line-height:1.25;}
+  .p-generalnotes{font-size:8.5px;line-height:1.35;background:#faf7ef;border:1px solid #e6ddc4;border-radius:3px;padding:4px 6px;white-space:pre-wrap;word-break:break-word;margin-bottom:6px;}
+  .p-generalnotes.empty{color:#999;font-style:italic;}
+  .p-sig{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:end;margin-top:2px;}
+  .p-sigline{border-bottom:1.2px solid #1a2334;min-height:26px;font-size:11px;padding-top:18px;}
+  .p-sig .k{font-size:7.5px;letter-spacing:1px;text-transform:uppercase;color:#666;text-align:center;margin-top:3px;}
+  .p-footer{font-size:6.8px;color:#999;text-align:center;letter-spacing:.4px;border-top:1px solid #e0ddd0;padding-top:3px;margin-top:5px;}
+}
+
+/* ── Responsive ─────────────────────────────── */
+@media (max-width:1080px){
+  .checklist-grid{grid-template-columns:1fr;}
+  .sensors-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:980px){
+  .layout{grid-template-columns:1fr;padding:12px 12px 50px;}
+  .sidebar{position:static;}
+  .report-list{max-height:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));}
+  .form-grid{grid-template-columns:1fr;}
+  .sig-row{grid-template-columns:1fr;}
+  .report-head h2{font-size:17px;}
+  .topbar{padding:9px 12px;gap:10px;}
+  .brand h1{font-size:14px;}
+  .sensors-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:560px){
+  .sensors-grid{grid-template-columns:1fr;}
+  .checklist-grid{grid-template-columns:1fr;}
+  .report-head{flex-direction:column;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="banner-offline" id="banner-offline" role="alert">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+    <span><strong>Storage locale non disponibile</strong> (browser che blocca <code>localStorage</code>). I report restano in memoria sola e vanno esportati come backup JSON per evitarli.</span>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="#" onclick="return false">
+      <span class="brand-icon">
+        <svg width="22" height="22" viewBox="0 0 32 32" fill="none"><path d="M22.5 8.5a5 5 0 0 0-6.6 6.6L8 23v1h1l7.9-7.9a5 5 0 0 0 6.6-6.6l-3.3 3.3-2.4-2.4 2-2.7z" fill="#f0a63c"/></svg>
+      </span>
+      <span>
+        <h1>Scheda<span class="accent">Riparazione</span> PC<span class="cursor"></span></h1>
+        <small>Report offline · checklist assistenza</small>
+      </span>
+    </a>
+    <div class="topbar-actions">
+      <span class="save-state" id="save-state"><span class="dot"></span><span id="save-text">pronto</span></span>
+      <button class="btn small ghost" id="btn-import" title="Importa backup o report">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+        Importa
+      </button>
+      <button class="btn small ghost" id="btn-backup" title="Esporta tutti i report in JSON">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>
+        Backup JSON
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <button class="btn primary new-btn" id="btn-new">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Nuovo report
+      </button>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input class="search-input" id="search" type="search" placeholder="Cerca cliente, PC, seriale…" autocomplete="off">
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="report-list" id="report-list"></div>
+      <div class="about-note">App offline, nessuna connessione necessaria. I dati restano solo nel browser di questo PC.</div>
+    </aside>
+
+    <main id="main"></main>
+  </div>
+</div>
+
+<div id="toast-wrap"></div>
+<div id="modal-root"></div>
+<div id="print-area"></div>
+<input type="file" id="file-input" accept="application/json,.json" hidden>
+
+<div class="statusbar" id="statusbar"></div>
+
+<script>
+'use strict';
+
+/* ══════════════════════════════════════════
+   DATI — struttura del report
+   ══════════════════════════════════════════ */
+const DEFAULT_SECTIONS = [
+  {
+    id:'acq',
+    title:'Accoglienza & registrazione',
+    items:[
+      { id:'acq-1', label:'PC registrato: modello, seriale e tag di asset verificati' },
+      { id:'acq-2', label:'Foto esterna all\'arrivo (stato iniziale)' },
+      { id:'acq-3', label:'Problemi segnalati dal cliente registrati' },
+      { id:'acq-4', label:'Data di presa in carico compilata' },
+    ],
+  },
+  {
+    id:'hw',
+    title:'Verifica hardware',
+    items:[
+      { id:'hw-1', label:'PC avvia normalmente (avvio pulito)' },
+      { id:'hw-2', label:'Alimentazione: cavi e connettori integri' },
+      { id:'hw-3', label:'Display: immagini corrette, nessun pixel morto/strisce (foto se difettoso)' },
+      { id:'hw-4', label:'Tastiera e mouse: risposte corrette' },
+      { id:'hw-5', label:'Porte USB / HDMI / audio / LAN: funzionanti' },
+      { id:'hw-6', label:'SSD/HDD: lettura/scrittura senza errori, stato disco OK' },
+      { id:'hw-7', label:'Memoria RAM: test eseguito, nessuna anomalia' },
+      { id:'hw-8', label:'Ventole: nessun rumore anomalo, temperatura accettabile' },
+    ],
+  },
+  {
+    id:'diag',
+    title:'Diagnostica guasto segnalato',
+    items:[
+      { id:'diag-1', label:'Problema segnalato riprodotto e verificato' },
+      { id:'diag-2', label:'Causa identificata (hardware / software / driver)' },
+      { id:'diag-3', label:'Test eseguiti documentati (screenshot / foto / log)' },
+    ],
+  },
+  {
+    id:'data',
+    title:'Dati & pulizia',
+    items:[
+      { id:'data-1', label:'Backup dei dati utente eseguito (se previsto)' },
+      { id:'data-2', label:'Pulizia interna: polvere rimossa' },
+      { id:'data-3', label:'Scan antivirus / malware eseguita' },
+    ],
+  },
+  {
+    id:'sw',
+    title:'Software & sistema',
+    items:[
+      { id:'sw-1', label:'Driver di base aggiornati' },
+      { id:'sw-2', label:'Aggiornamenti di sicurezza installati' },
+      { id:'sw-3', label:'Protezione antivirus attiva e verificata' },
+      { id:'sw-4', label:'Rete e periferiche esterne verificate' },
+      { id:'sw-5', label:'Applicazioni base reinstallate / verificate' },
+    ],
+  },
+  {
+    id:'final',
+    title:'Configurazione & collaudo',
+    items:[
+      { id:'final-1', label:'Configurazione richiesta dal cliente completata' },
+      { id:'final-2', label:'Test finale: avvio, ingressi/uscite e funzionalità complete' },
+      { id:'final-3', label:'Foto finale del sistema (post)' },
+    ],
+  },
+  {
+    id:'dlv',
+    title:'Consegna',
+    items:[
+      { id:'dlv-1', label:'Report di riparazione verificato con il cliente' },
+      { id:'dlv-2', label:'Firma cliente e data di consegna registrati' },
+      { id:'dlv-3', label:'Pratica chiusa in gestione / documentazione archiviata' },
+    ],
+  },
+];
+
+const ICONS = {
+  file:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>',
+  clipboard:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>',
+  check:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  print:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+  download:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>',
+  trash:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
+  save:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>',
+  list:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+};
+
+const STATUS_LABEL = { attesa:'In attesa', lavorazione:'In lavorazione', consegnato:'Consegnato' };
+
+const STORAGE_KEY = 'scheda-riparazione-pc:v1';
+
+/* ══════════════════════════════════════════
+   STATO
+   ══════════════════════════════════════════ */
+let state = { reports: [], currentId: null, search: '' };
+let storageOK = true;
+let saveTimer = null;
+
+function uid(){
+  if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+  return 'r-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
+}
+
+function normalizeSensors(r){
+  r.sensors = r.sensors || {};
+  const s = r.sensors;
+  s.cpuIdle = s.cpuIdle || '';
+  s.cpuLoad = s.cpuLoad || '';
+  s.gpuIdle = s.gpuIdle || '';
+  s.gpuLoad = s.gpuLoad || '';
+  s.ramSize = s.ramSize || '';
+  s.ramType = s.ramType || '';
+  s.ramTemp = s.ramTemp || '';
+  s.ramTest = s.ramTest || '';
+}
+
+function normalizeBattery(r){
+  const b = (r && r.battery) || {};
+  r.battery = {
+    state: typeof b.state === 'string' ? b.state : '',
+    charge: typeof b.charge === 'string' ? b.charge : '',
+    cycles: typeof b.cycles === 'string' ? b.cycles : '',
+    capacity: typeof b.capacity === 'string' ? b.capacity : '',
+    note: typeof b.note === 'string' ? b.note : '',
+  };
+}
+function normalizeReport(r){
+  if (!r) return;
+  r.items = r.items || {};
+  r.customItems = Array.isArray(r.customItems) ? r.customItems : [];
+  normalizeSensors(r);
+  normalizeBattery(r);
+  if (!STATUS_LABEL[r.status]) r.status = 'attesa';
+}
+
+function loadAll(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) state.reports = arr.filter(x => x && x.id);
+    }
+    storageOK = true;
+  } catch (e) {
+    state.reports = [];
+    storageOK = false;
+    document.getElementById('banner-offline').classList.add('show');
+  }
+  state.reports.forEach(normalizeReport);
+  state.reports.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+}
+
+function persist(){
+  if (!storageOK) return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.reports));
+    const el = document.getElementById('save-state');
+    el.classList.remove('off');
+    const t = new Date();
+    document.getElementById('save-text').textContent =
+      'Salvato alle ' + t.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  } catch (e) {
+    storageOK = false;
+    document.getElementById('banner-offline').classList.add('show');
+    const el = document.getElementById('save-state');
+    el.classList.add('off');
+    document.getElementById('save-text').textContent = 'solo memoria';
+  }
+}
+
+function saveDebounced(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persist, 350);
+}
+
+function newReport(){
+  const now = new Date().toISOString();
+  return {
+    id: uid(),
+    createdAt: now,
+    updatedAt: now,
+    client: '', pcModel: '', serial: '', assetTag: '', os: '', assignedTo: '',
+    status: 'attesa',
+    inputDate: '', deliveryDate: '',
+    inputNotes: '', notes: '', signature: '',
+    items: {}, customItems: [],
+    sensors: { cpuIdle: '', cpuLoad: '', gpuIdle: '', gpuLoad: '', ramSize: '', ramType: '', ramTemp: '', ramTest: '' },
+    battery: { state: '', charge: '', cycles: '', capacity: '', note: '' },
+  };
+}
+
+function findReport(id){ return state.reports.find(r => r.id === id); }
+function currentReport(){ return findReport(state.currentId) || null; }
+
+/* ══════════════════════════════════════════
+   HELPERS
+   ══════════════════════════════════════════ */
+const MAIN = document.getElementById('main');
+
+function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+function fmtDate(d){
+  if (!d) return '';
+  const s = String(d);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) { const [y, mo, day] = s.split('-'); return day + '/' + mo + '/' + y; }
+  const dt = new Date(s);
+  return isNaN(dt.getTime()) ? s : dt.toLocaleDateString('it-IT');
+}
+
+function sanitizeName(s){
+  return String(s || '').trim().replace(/[<>:"/\\|?*]+/g,'-').replace(/\s+/g,'_').slice(0, 80) || 'report';
+}
+
+function reportTitle(r){
+  if (!r) return 'Nuovo report';
+  const bits = [r.client || 'Senza cliente', r.pcModel || '', r.serial ? ('SN ' + r.serial) : ''].filter(Boolean);
+  return bits.join(' · ');
+}
+
+function allItems(r){
+  const defs = [];
+  for (const s of DEFAULT_SECTIONS) for (const it of s.items) defs.push({ ...it, sectionId: s.id });
+  const custom = (r.customItems || []).map(c => ({ id: c.id, label: c.label, sectionId: c.sectionId, custom: true }));
+  return defs.concat(custom);
+}
+
+function isDone(r, id){ return !!(r.items && r.items[id] && r.items[id].done); }
+function noteOf(r, id){ return (r.items && r.items[id] && r.items[id].note) || ''; }
+
+function progressOf(r){
+  const all = allItems(r);
+  if (!all.length) return { done: 0, total: 0, pct: 0 };
+  const done = all.filter(i => isDone(r, i.id)).length;
+  return { done, total: all.length, pct: Math.round((done / all.length) * 100) };
+}
+
+function sectionItems(r, sectionId){
+  return allItems(r).filter(i => i.sectionId === sectionId);
+}
+
+/* ══════════════════════════════════════════
+   SENSORI
+   ══════════════════════════════════════════ */
+function parseTemp(v){
+  if (v === '' || v == null) return NaN;
+  const n = parseFloat(String(v).replace(',', '.').replace(/[^0-9.-]/g, ''));
+  return isNaN(n) ? NaN : n;
+}
+
+function sensorHintHTML(r){
+  const s = r.sensors || {};
+  const parts = [];
+  parts.push('<span><b>Soglia:</b> CPU ≤ 85 °C · GPU ≤ 85 °C · RAM ≤ 60 °C</span>');
+  const check = (label, value, threshold) => {
+    const n = parseTemp(value);
+    if (!isNaN(n) && n > threshold) parts.push('<span class="warn" style="color:var(--red)">⚠ ' + label + ' oltre soglia (' + esc(String(value).trim()) + ')</span>');
+  };
+  check('CPU a riposo', s.cpuIdle, 85);
+  check('CPU sotto sforzo', s.cpuLoad, 85);
+  check('GPU a riposo', s.gpuIdle, 85);
+  check('GPU sotto sforzo', s.gpuLoad, 85);
+  check('RAM', s.ramTemp, 60);
+  if (s.ramTest === 'anomaly') parts.push('<span style="color:var(--amber)">⚠ RAM: anomalia rilevata</span>');
+  if (s.ramTest === 'replace') parts.push('<span style="color:var(--red)">⚠ RAM: da sostituire</span>');
+  if (s.ramTest === 'ok' && !parts.some(x => x.includes('⚠'))) parts.push('<span class="ok">RAM: test OK</span>');
+  return parts.join('<span class="ok"> · </span>');
+}
+
+function sensorsCardHTML(r){
+  const s = r.sensors || {};
+  const field = (label, key, ph, text) =>
+    '<div class="field"><label class="f-label" for="f-' + key + '">' + label + '</label>' +
+    '<input class="f-input" id="f-' + key + '" data-scope="sensors" data-field="' + key + '" value="' + esc(s[key] || '') + '" placeholder="' + ph + '" inputmode="' + (text ? 'text' : 'decimal') + '" autocomplete="off"></div>';
+  // RAM — tipo come tendina con opzioni note; valori vecchi leggibili come extra
+  const ramTypeOptions = ['DDR3', 'DDR4', 'DDR5', 'DDR4 ECC', 'DDR5 ECC'];
+  const currentRamType = (s.ramType || '').trim();
+  let ramTypeExtra = '';
+  if (currentRamType && !ramTypeOptions.includes(currentRamType)) {
+    ramTypeExtra = '<option value="' + esc(currentRamType) + '" selected>' + esc(currentRamType) + ' (vecchio valore)</option>';
+  }
+  const ramTypeSelect = '<div class="field"><label class="f-label" for="f-ramType">RAM — tipo</label>' +
+    '<select class="f-input" id="f-ramType" data-scope="sensors" data-field="ramType">' +
+      '<option value="">— seleziona —</option>' +
+      ramTypeOptions.map(o => '<option value="' + esc(o) + '"' + (currentRamType === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') +
+      ramTypeExtra +
+    '</select></div>';
+  return '<section class="card">' +
+    '<div class="card-title"><span class="cmnt">//</span>' + ICONS.clipboard + ' Sensori &amp; temperatura <span class="n">·</span> CPU / GPU / RAM</div>' +
+    '<div class="sensors-grid">' +
+      field('CPU — a riposo', 'cpuIdle', 'Es. 42 °C') +
+      field('CPU — sotto sforzo', 'cpuLoad', 'Es. 71 °C') +
+      field('GPU — a riposo', 'gpuIdle', 'Es. 41 °C') +
+      field('GPU — sotto sforzo', 'gpuLoad', 'Es. 79 °C') +
+      field('RAM — capacità', 'ramSize', 'Es. 32 GB', true) +
+      ramTypeSelect +
+      field('RAM — temperatura', 'ramTemp', 'Es. 44 °C') +
+      '<div class="field"><label class="f-label" for="f-ramTest">RAM — test</label>' +
+        '<select class="f-input" id="f-ramTest" data-scope="sensors" data-field="ramTest">' +
+          '<option value="">— seleziona —</option>' +
+          '<option value="ok"' + (s.ramTest === 'ok' ? ' selected' : '') + '>OK</option>' +
+          '<option value="anomaly"' + (s.ramTest === 'anomaly' ? ' selected' : '') + '>Anomalia rilevata</option>' +
+          '<option value="replace"' + (s.ramTest === 'replace' ? ' selected' : '') + '>Da sostituire</option>' +
+        '</select>' +
+      '</div>' +
+    '</div>' +
+    '<div class="sensor-hint" id="sensor-hint">' + sensorHintHTML(r) + '</div>' +
+  '</section>';
+}
+
+/* ══════════════════════════════════════════
+   AUTO-CHECK — la parte iniziale della checklist
+   si completa automaticamente quando i dati di
+   presa in carico vengono compilati.
+   ══════════════════════════════════════════ */
+function autoCheckConds(r){
+  const s = r.sensors || {};
+  return [
+    ['acq-1', !!((r.pcModel || '').trim() && (r.serial || '').trim() && (r.assetTag || '').trim())],
+    ['acq-3', !!((r.inputNotes || '').trim())],
+    ['acq-4', !!((r.inputDate || '').trim())],
+    ['hw-7', !!((s.ramTest || '').trim())],
+  ];
+}
+
+function applyAutoCheck(r){
+  const conds = autoCheckConds(r);
+  const changedIds = [];
+  for (const [id, must] of conds){
+    const it = r.items[id];
+    if (it && it.manualOff) continue; // override manuale del tecnico
+    if (must){
+      if (it && it.done) continue;
+      if (!it){ r.items[id] = { done: true, note: '', auto: true }; }
+      else { it.done = true; it.auto = true; }
+      changedIds.push(id);
+    }
+  }
+  if (!changedIds.length) return false;
+  changedIds.forEach(id => {
+    const cb = MAIN.querySelector('[data-check-item="' + id + '"]');
+    if (cb && !cb.checked){
+      cb.checked = true;
+      const wrap = cb.closest('.check-item');
+      if (wrap) wrap.classList.add('done');
+    }
+    const lbl = MAIN.querySelector('[data-label-item="' + id + '"]');
+    if (lbl && !lbl.querySelector('.auto-tag')) lbl.insertAdjacentHTML('beforeend', '<span class="auto-tag">(auto)</span>');
+  });
+  updateProgressUI(r);
+  saveDebounced();
+  return true;
+}
+
+function setItemDone(r, id, done){
+  if (!r.items[id]) r.items[id] = { done: false, note: '' };
+  r.items[id].done = done;
+  r.updatedAt = new Date().toISOString();
+}
+
+function progressHint(p){
+  if (p.pct >= 100) return '✅ Tutte le operazioni verificate. Il report è pronto per la consegna.';
+  if (p.pct > 0) return 'Ancora da completare: ' + (p.total - p.done) + ' voci su ' + p.total + '.';
+  return 'Nessuna voce completata ancora. Spunta le operazioni in ordine.';
+}
+
+function termBar(pct, len){
+  const filled = Math.round((pct / 100) * len);
+  let s = '';
+  for (let i = 0; i < len; i++) s += (i < filled ? '█' : '░');
+  return '[ ' + s + ' ]';
+}
+
+function renderStatusBar(){
+  const bar = document.getElementById('statusbar');
+  if (!bar) return;
+  const r = currentReport();
+  const delivered = state.reports.filter(x => x.status === 'consegnato').length;
+  let mid = '';
+  if (r){
+    const p = progressOf(r);
+    mid = 'REPORT: <b>' + esc(reportTitle(r)) + '</b> &nbsp;▸&nbsp; CHECKLIST: <b>' + p.done + ' / ' + p.total + '</b>';
+  } else {
+    mid = 'PRONTO · <b>' + state.reports.length + '</b> report · <b>' + delivered + '</b> consegnati';
+  }
+  bar.innerHTML = '<span class="sb-item sb-status">● SYS:OK</span>' +
+    '<span class="sb-item">OFFLINE</span>' +
+    mid +
+    '<span class="sb-spacer"></span>' +
+    '<span class="sb-item">STORAGE: <b>' + (storageOK ? 'localStorage' : 'memoria') + '</b></span>';
+}
+
+function updateProgressUI(r, p){
+  if (!p) p = progressOf(r);
+  const pct = document.getElementById('p-pct');
+  const bar = document.getElementById('term-bar');
+  const hint = document.getElementById('progress-hint');
+  if (pct) pct.textContent = p.done + ' / ' + p.total + ' (' + p.pct + '%)';
+  if (bar) bar.textContent = termBar(p.pct, 38);
+  if (hint) hint.textContent = progressHint(p);
+  renderList();
+  renderStatusBar();
+}
+
+function updateSectionCount(r, secEl){
+  if (!secEl) return;
+  const sid = secEl.getAttribute('data-section');
+  const items = sectionItems(r, sid);
+  const done = items.filter(i => isDone(r, i.id)).length;
+  const count = secEl.querySelector('[data-sec-count]');
+  if (count) count.textContent = done + ' / ' + items.length;
+  const btn = secEl.querySelector('[data-toggle-section]');
+  if (btn) btn.textContent = (done === items.length && items.length) ? 'Deseleziona tutte' : 'Seleziona tutte';
+}
+
+function updateHeaderMeta(r){
+  const meta = document.querySelector('.rh-meta');
+  if (!meta) return;
+  meta.innerHTML = '<span class="chip"><span class="badge ' + r.status + '">' + STATUS_LABEL[r.status] + '</span></span>' +
+    (r.serial ? '<span class="chip">Seriale: <strong>' + esc(r.serial) + '</strong></span>' : '') +
+    (r.assetTag ? '<span class="chip">Tag: <strong>' + esc(r.assetTag) + '</strong></span>' : '') +
+    '<span class="chip">Agg. il ' + fmtDate(r.updatedAt) + '</span>';
+  const h = document.querySelector('.rh-title h2');
+  if (h) h.textContent = reportTitle(r);
+  const sh = document.getElementById('sensor-hint');
+  if (sh) sh.innerHTML = sensorHintHTML(r);
+  renderStatusBar();
+}
+
+function sectionItemHTML(r, it){
+  const done = isDone(r, it.id);
+  const note = noteOf(r, it.id);
+  const itObj = (r.items && r.items[it.id]) || null;
+  const autoTag = (itObj && itObj.auto) ? '<span class="auto-tag">(auto)</span>' : '';
+  const customBtn = it.custom
+    ? '<button class="remove-custom" data-remove-item="' + it.id + '" title="Elimina voce personalizzata">×</button>'
+    : '';
+  return '<div class="check-item' + (done ? ' done' : '') + '">' +
+    '<label class="chk"><input type="checkbox" data-check-item="' + it.id + '"' + (done ? ' checked' : '') + '>' +
+      '<span class="box">✔</span></label>' +
+    '<div class="check-body">' +
+      '<div class="check-label" data-label-item="' + it.id + '">' + esc(it.label) + autoTag + (it.custom ? ' <span class="ri-sub" style="font-size:10px">(personalizzata)</span>' : '') + '</div>' +
+      '<input class="note-input" data-note-item="' + it.id + '" type="text" placeholder="Nota per questa voce…" value="' + esc(note) + '" autocomplete="off">' +
+    '</div>' +
+    customBtn +
+  '</div>';
+}
+
+function sectionHTML(r, s, idx){
+  const items = sectionItems(r, s.id);
+  const doneCount = items.filter(i => isDone(r, i.id)).length;
+  return '<section class="check-section" data-section="' + s.id + '">' +
+    '<div class="check-head">' +
+      '<span class="num">' + String(idx + 1).padStart(2, '0') + '</span>' +
+      '<h3>' + esc(s.title) + '</h3>' +
+      '<span class="sec-count" data-sec-count="' + s.id + '">' + doneCount + ' / ' + items.length + '</span>' +
+      '<button class="check-toggle-all" data-toggle-section="' + s.id + '">' + (doneCount === items.length && items.length ? 'Deseleziona tutte' : 'Seleziona tutte') + '</button>' +
+    '</div>' +
+    '<div class="check-items">' + items.map(i => sectionItemHTML(r, i)).join('') + '</div>' +
+    '<div class="add-item-wrap">' +
+      '<button class="add-item" data-add-item="' + s.id + '">+ Aggiungi voce personalizzata</button>' +
+    '</div>' +
+  '</section>';
+}
+
+function editorHTML(r, p){
+  const sectionBlocks = DEFAULT_SECTIONS.map((s, i) => sectionHTML(r, s, i)).join('');
+
+  return '<div class="report-head">' +
+      '<div class="rh-title">' +
+        '<h2>' + esc(reportTitle(r)) + '</h2>' +
+        '<div class="rh-meta">' +
+          '<span class="chip"><span class="badge ' + r.status + '">' + STATUS_LABEL[r.status] + '</span></span>' +
+          (r.serial ? '<span class="chip">Seriale: <strong>' + esc(r.serial) + '</strong></span>' : '') +
+          (r.assetTag ? '<span class="chip">Tag: <strong>' + esc(r.assetTag) + '</strong></span>' : '') +
+          '<span class="chip">Agg. il ' + fmtDate(r.updatedAt) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="rh-actions">' +
+        '<button class="btn primary small" data-action="print">' + ICONS.print + ' Stampa / PDF</button>' +
+        '<button class="btn small" data-action="export">' + ICONS.download + ' Esporta</button>' +
+        '<button class="btn danger small" data-action="delete">' + ICONS.trash + ' Elimina</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="progress-card">' +
+      '<div class="progress-top"><span class="p-title">// Avanzamento checklist</span><span class="p-pct" id="p-pct">' + p.done + ' / ' + p.total + ' (' + p.pct + '%)</span></div>' +
+      '<div class="term-bar" id="term-bar">' + termBar(p.pct, 38) + '</div>' +
+      '<div class="progress-hint" id="progress-hint">' + progressHint(p) + '</div>' +
+    '</div>' +
+
+    '<section class="card">' +
+      '<div class="card-title"><span class="cmnt">//</span>' + ICONS.clipboard + ' Dati del PC <span class="n">·</span> dati di presa in carico</div>' +
+      '<div class="form-grid">' +
+        '<div class="field"><label class="f-label" for="f-client">Cliente / Azienda</label><input class="f-input" id="f-client" data-field="client" value="' + esc(r.client) + '" placeholder="Es. Rossi Elettronica S.r.l."></div>' +
+        '<div class="field"><label class="f-label" for="f-pcModel">Modello PC</label><input class="f-input" id="f-pcModel" data-field="pcModel" value="' + esc(r.pcModel) + '" placeholder="Es. Dell Latitude 5520"></div>' +
+        '<div class="field"><label class="f-label" for="f-serial">Seriale</label><input class="f-input" id="f-serial" data-field="serial" value="' + esc(r.serial) + '" placeholder="Es. ABC12345"></div>' +
+        '<div class="field"><label class="f-label" for="f-assetTag">Tag / Asset</label><input class="f-input" id="f-assetTag" data-field="assetTag" value="' + esc(r.assetTag) + '" placeholder="Es. WS-014"></div>' +
+        '<div class="field"><label class="f-label" for="f-os">Sistema operativo</label><input class="f-input" id="f-os" data-field="os" value="' + esc(r.os) + '" placeholder="Es. Windows 11 Pro 23H2"></div>' +
+        '<div class="field"><label class="f-label" for="f-assignedTo">Operatore / tecnico</label><input class="f-input" id="f-assignedTo" data-field="assignedTo" value="' + esc(r.assignedTo) + '" placeholder="Nome del tecnico"></div>' +
+        '<div class="field"><label class="f-label" for="f-inputDate">Data presa in carico</label><input class="f-input" id="f-inputDate" data-field="inputDate" type="date" value="' + esc(r.inputDate) + '"></div>' +
+        '<div class="field"><label class="f-label" for="f-deliveryDate">Data di consegna</label><input class="f-input" id="f-deliveryDate" data-field="deliveryDate" type="date" value="' + esc(r.deliveryDate) + '"></div>' +
+        '<div class="field full"><label class="f-label" for="f-status">Stato</label>' +
+          '<select class="f-input" id="f-status" data-field="status">' +
+            ['attesa', 'lavorazione', 'consegnato'].map(s => '<option value="' + s + '"' + (r.status === s ? ' selected' : '') + '>' + STATUS_LABEL[s] + '</option>').join('') +
+          '</select>' +
+        '</div>' +
+      '</div>' +
+    '</section>' +
+
+    sensorsCardHTML(r) +
+    batteryCardHTML(r) +
+
+    '<section class="card">' +
+      '<div class="card-title"><span class="cmnt">//</span>' + ICONS.file + ' Segnalazione cliente</div>' +
+      '<textarea class="f-input" data-field="inputNotes" placeholder="Cosa segnalava il cliente? (es. schermo nero, PC si riavvia da solo, tastiera difettosa…)">' + esc(r.inputNotes) + '</textarea>' +
+    '</section>' +
+
+    '<section><div class="card-title" style="padding:0 2px;margin-bottom:10px;"><span class="cmnt">//</span>' + ICONS.clipboard + ' Checklist assistenza <span class="n">·</span> seleziona le operazioni eseguite e annota quelli necessari</div>' +
+      '<div class="checklist-grid">' + sectionBlocks + '</div></section>' +
+
+    '<section class="card">' +
+      '<div class="card-title"><span class="cmnt">//</span>' + ICONS.file + ' Note generali &amp; firma di consegna</div>' +
+      '<div class="notes-grid">' +
+        '<div class="field"><label class="f-label" for="f-notes">Note tecniche / osservazioni</label><textarea class="f-input" id="f-notes" data-field="notes" placeholder="Diagnosi definitiva, ricambi usati, anomalie, consigli al cliente, prossimi interventi…">' + esc(r.notes) + '</textarea></div>' +
+        '<div class="field"><label class="f-label" for="f-signature">Firma cliente</label><input class="f-input" id="f-signature" data-field="signature" value="' + esc(r.signature) + '" placeholder="Firma / nome del consegnatario"></div>' +
+      '</div>' +
+    '</section>';
+}
+
+/* ══════════════════════════════════════════
+   WIRING EDITOR
+   ══════════════════════════════════════════ */
+function wireEditor(r){
+  const editor = MAIN;
+
+  // Toggle checkbox + label click
+  editor.querySelectorAll('[data-check-item]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const id = cb.getAttribute('data-check-item');
+      setItemDone(r, id, cb.checked);
+      const it = r.items[id];
+      if (it){
+        it.auto = false;
+        if (!cb.checked) it.manualOff = true;
+        else delete it.manualOff;
+      }
+      const wrap = cb.closest('.check-item');
+      if (wrap) wrap.classList.toggle('done', cb.checked);
+      const lblItem = editor.querySelector('[data-label-item="' + id + '"] .auto-tag');
+      if (lblItem) lblItem.remove();
+      updateProgressUI(r);
+      updateSectionCount(r, cb.closest('.check-section'));
+      saveDebounced();
+    });
+  });
+  editor.querySelectorAll('.check-label').forEach(lbl => {
+    lbl.addEventListener('click', () => {
+      const id = lbl.getAttribute('data-label-item');
+      const cb = editor.querySelector('[data-check-item="' + id + '"]');
+      if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change', { bubbles: true })); }
+    });
+  });
+
+  // Note per voce
+  editor.querySelectorAll('[data-note-item]').forEach(inp => {
+    let timer = null;
+    inp.addEventListener('input', () => {
+      const id = inp.getAttribute('data-note-item');
+      if (!r.items[id]) r.items[id] = { done: false, note: '' };
+      r.items[id].note = inp.value;
+      r.updatedAt = new Date().toISOString();
+      clearTimeout(timer);
+      timer = setTimeout(saveDebounced, 400);
+    });
+  });
+
+  // Form fields
+  editor.querySelectorAll('[data-field]').forEach(f => {
+    const key = f.getAttribute('data-field');
+    const scope = f.getAttribute('data-scope');
+    const handler = () => {
+      if (scope === 'sensors'){
+        r.sensors = r.sensors || {};
+        r.sensors[key] = f.value;
+      } else if (scope === 'battery'){
+        r.battery = r.battery || {};
+        r.battery[key] = f.value;
+      } else {
+        r[key] = f.value;
+      }
+      r.updatedAt = new Date().toISOString();
+      if (key === 'status' && f.value === 'consegnato' && !r.deliveryDate) {
+        const today = new Date().toISOString().slice(0, 10);
+        r.deliveryDate = today;
+        const dd = document.getElementById('f-deliveryDate');
+        if (dd) dd.value = today;
+      }
+      applyAutoCheck(r);
+      saveDebounced();
+      updateHeaderMeta(r);
+    };
+    f.addEventListener('input', handler);
+    f.addEventListener('change', handler);
+  });
+
+  // Section toggle all
+  editor.querySelectorAll('[data-toggle-section]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sid = btn.getAttribute('data-toggle-section');
+      const items = sectionItems(r, sid);
+      const allDone = items.every(i => isDone(r, i.id));
+      items.forEach(i => {
+        if (!r.items[i.id]) r.items[i.id] = { done: false, note: '' };
+        r.items[i.id].done = !allDone;
+        r.items[i.id].auto = false;
+        if (!allDone && r.items[i.id].note === undefined) r.items[i.id].note = '';
+      });
+      saveDebounced();
+      const sec = btn.closest('.check-section');
+      const idx = DEFAULT_SECTIONS.findIndex(s => s.id === sid);
+      const s = DEFAULT_SECTIONS[idx];
+      const fresh = sectionHTML(r, s, idx);
+      const tmp = document.createElement('div');
+      tmp.innerHTML = fresh;
+      sec.replaceWith(tmp.firstElementChild);
+      wireSection(fresh, r, sid);
+      updateProgressUI(r);
+    });
+  });
+
+  // Add personalizzata
+  editor.querySelectorAll('[data-add-item]').forEach(btn => wireAddItem(btn, r));
+
+  // Remove custom
+  editor.querySelectorAll('[data-remove-item]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-remove-item');
+      const ok = await confirmModal('Elimina voce personalizzata', 'Vuoi eliminare questa voce dalla checklist? La nota associata verrà persa.', 'Elimina');
+      if (!ok) return;
+      r.customItems = (r.customItems || []).filter(c => c.id !== id);
+      delete r.items[id];
+      r.updatedAt = new Date().toISOString();
+      saveDebounced();
+      renderMain();
+      toast('Voce eliminata');
+    });
+  });
+
+  // Top actions
+  editor.querySelectorAll('[data-action]').forEach(btn => {
+    const action = btn.getAttribute('data-action');
+    if (action === 'print') btn.addEventListener('click', printReport);
+    if (action === 'export') btn.addEventListener('click', exportSingle);
+    if (action === 'delete') btn.addEventListener('click', () => deleteReport(r.id));
+  });
+}
+
+function wireSection(html, r, sid){
+  const replaceTarget = MAIN.querySelector('.check-section[data-section="' + sid + '"]');
+  if (!replaceTarget) return;
+  replaceTarget.querySelectorAll('[data-check-item]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const id = cb.getAttribute('data-check-item');
+      setItemDone(r, id, cb.checked);
+      const it = r.items[id];
+      if (it){
+        it.auto = false;
+        if (!cb.checked) it.manualOff = true;
+        else delete it.manualOff;
+      }
+      const wrap = cb.closest('.check-item');
+      if (wrap) wrap.classList.toggle('done', cb.checked);
+      const lblItem = replaceTarget.querySelector('[data-label-item="' + id + '"] .auto-tag');
+      if (lblItem) lblItem.remove();
+      updateProgressUI(r);
+      updateSectionCount(r, replaceTarget);
+      saveDebounced();
+    });
+  });
+  replaceTarget.querySelectorAll('.check-label').forEach(lbl => {
+    lbl.addEventListener('click', () => {
+      const id = lbl.getAttribute('data-label-item');
+      const cb = replaceTarget.querySelector('[data-check-item="' + id + '"]');
+      if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change', { bubbles: true })); }
+    });
+  });
+  replaceTarget.querySelectorAll('[data-note-item]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const id = inp.getAttribute('data-note-item');
+      if (!r.items[id]) r.items[id] = { done: false, note: '' };
+      r.items[id].note = inp.value;
+      r.updatedAt = new Date().toISOString();
+      saveDebounced();
+    });
+  });
+  const tgl = replaceTarget.querySelector('[data-toggle-section]');
+  if (tgl) tgl.addEventListener('click', () => {
+    const items = sectionItems(r, sid);
+    const allDone = items.every(i => isDone(r, i.id));
+    items.forEach(i => {
+      if (!r.items[i.id]) r.items[i.id] = { done: false, note: '' };
+      r.items[i.id].done = !allDone;
+      r.items[i.id].auto = false;
+      if (!r.items[i.id].note) r.items[i.id].note = r.items[i.id].note || '';
+    });
+    saveDebounced();
+    const idx = DEFAULT_SECTIONS.findIndex(s => s.id === sid);
+    const s = DEFAULT_SECTIONS[idx];
+    const fresh2 = sectionHTML(r, s, idx);
+    const t2 = document.createElement('div'); t2.innerHTML = fresh2;
+    replaceTarget.replaceWith(t2.firstElementChild);
+    wireSection(fresh2, r, sid);
+    updateProgressUI(r);
+  });
+  const addBtn = replaceTarget.querySelector('[data-add-item]');
+  if (addBtn) wireAddItem(addBtn, r);
+  replaceTarget.querySelectorAll('[data-remove-item]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-remove-item');
+      const ok = await confirmModal('Elimina voce personalizzata', 'Vuoi eliminare questa voce dalla checklist? La nota associata verrà persa.', 'Elimina');
+      if (!ok) return;
+      r.customItems = (r.customItems || []).filter(c => c.id !== id);
+      delete r.items[id];
+      r.updatedAt = new Date().toISOString();
+      saveDebounced();
+      renderMain();
+      toast('Voce eliminata');
+    });
+  });
+}
+
+function wireAddItem(btn, r){
+  btn.addEventListener('click', () => {
+    const sid = btn.getAttribute('data-add-item');
+    const wrap = btn.closest('.add-item-wrap');
+    if (!wrap) return;
+    const form = document.createElement('div');
+    form.className = 'add-form';
+    form.innerHTML = '<input type="text" placeholder="Descrizione della voce personalizzata…" maxlength="160" autocomplete="off"><button class="btn small primary">Aggiungi</button>';
+    wrap.replaceChild(form, btn);
+    const inp = form.querySelector('input');
+    const btnAdd = form.querySelector('button');
+    inp.focus();
+    const submit = () => {
+      const label = inp.value.trim();
+      if (!label) { inp.focus(); return; }
+      if (!r.customItems) r.customItems = [];
+      if (r.customItems.length >= 50) { toast('Massimo 50 voci personalizzate per report', 'error'); return; }
+      const newId = 'custom-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      r.customItems.push({ id: newId, label, sectionId: sid });
+      r.items[newId] = { done: false, note: '' };
+      r.updatedAt = new Date().toISOString();
+      saveDebounced();
+      renderMain();
+      toast('Voce aggiunta');
+    };
+    const cancel = () => { renderMain(); };
+    btnAdd.addEventListener('click', submit);
+    inp.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter') { ev.preventDefault(); submit(); }
+      if (ev.key === 'Escape') cancel();
+    });
+  });
+}
+
+function renderList(){
+  const list = document.getElementById('report-list');
+  const prevScroll = list ? list.scrollTop : 0;
+  const q = state.search.trim().toLowerCase();
+  const items = state.reports
+    .filter(r => !q || [r.client, r.pcModel, r.serial, r.assetTag, r.assignedTo].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+
+  const statsEl = document.getElementById('stats');
+  const total = state.reports.length;
+  const done = state.reports.filter(r => r.status === 'consegnato').length;
+  statsEl.innerHTML = '<span>' + total + ' report</span><span>' + done + ' consegnati</span>';
+  renderStatusBar();
+
+  if (!items.length) {
+    list.innerHTML = '<div class="list-empty">' + (q ? 'Nessun report corrisponde alla ricerca.' : 'Nessun report ancora.<br>Clicca <strong>+ Nuovo report</strong> per iniziare.') + '</div>';
+    return;
+  }
+  list.innerHTML = items.map(r => {
+    const p = progressOf(r);
+    const title = reportTitle(r);
+    const meta = [r.serial, r.assetTag ? 'tag: ' + r.assetTag : null].filter(Boolean).join(' · ');
+    return '<button class="report-item' + (r.id === state.currentId ? ' active' : '') + '" data-id="' + r.id + '">' +
+      '<span class="ri-top"><span class="status-dot status-' + r.status + '"></span><span class="ri-title">' + esc(title) + '</span></span>' +
+      '<span class="ri-sub">' + esc(meta || '—') + '</span>' +
+      '<span class="ri-bar"><i style="width:' + p.pct + '%"></i></span>' +
+      '</button>';
+  }).join('');
+  list.scrollTop = prevScroll;
+}
+
+function renderMain(){
+  const r = currentReport();
+  if (!r) {
+    MAIN.innerHTML = '<div class="empty-state">' +
+      '<div class="big">🛠</div>' +
+      '<h2>Inizia un nuovo report</h2>' +
+      '<p>Crea la scheda di riparazione per un PC in assistenza: registrazione, verifica hardware, diagnostica, dati, configurazione e consegna — tutto in un unico documento offline.</p>' +
+      '<button class="btn primary" id="btn-new-2">' + ICONS.clipboard + ' Nuovo report</button>' +
+      '</div>';
+    const b = document.getElementById('btn-new-2');
+    if (b) b.addEventListener('click', createReport);
+    return;
+  }
+  const p = progressOf(r);
+  MAIN.innerHTML = editorHTML(r, p);
+  wireEditor(r);
+  applyAutoCheck(r);
+  renderList();
+  updateProgressUI(r, p);
+}
+
+/* ══════════════════════════════════════════
+   AZIONI
+   ══════════════════════════════════════════ */
+function createReport(){
+  const r = newReport();
+  state.reports.unshift(r);
+  state.currentId = r.id;
+  persist();
+  renderMain();
+  renderList();
+  toast('Nuovo report creato');
+}
+
+async function deleteReport(id){
+  const r = findReport(id);
+  if (!r) return;
+  const ok = await confirmModal('Elimina report', 'Il report "' + reportTitle(r) + '" verrà eliminato definitivamente.', 'Elimina');
+  if (!ok) return;
+  state.reports = state.reports.filter(x => x.id !== id);
+  if (state.currentId === id) state.currentId = null;
+  persist();
+  renderMain();
+  renderList();
+  toast('Report eliminato');
+}
+
+function triggerImport(){ document.getElementById('file-input').click(); }
+
+function exportJSON(data, filename){
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 100);
+}
+
+function exportSingle(){
+  const r = currentReport();
+  if (!r) return;
+  exportJSON(r, 'scheda-' + sanitizeName(reportTitle(r)) + '-' + r.id.slice(0, 8) + '.json');
+  toast('Report esportato');
+}
+
+function exportBackup(){
+  exportJSON({ schema: 'scheda-riparazione-pc/1', exportedAt: new Date().toISOString(), reports: state.reports }, 'scheda-riparazione-pc-backup-' + new Date().toISOString().slice(0, 10) + '.json');
+  toast('Backup creato (' + state.reports.length + ' report)');
+}
+
+function importReports(jsonText){
+  const data = JSON.parse(jsonText);
+  let incoming = [];
+  if (Array.isArray(data)) incoming = data;
+  else if (data && Array.isArray(data.reports)) incoming = data.reports;
+  else if (data && data.report) incoming = [data.report];
+  else if (data && data.id && (data.client !== undefined || data.pcModel !== undefined)) incoming = [data];
+  else throw new Error('Formato non riconosciuto');
+
+  let added = 0, replaced = 0;
+  for (const raw of incoming) {
+    if (!raw || !raw.id) { raw.id = uid(); raw.createdAt = raw.createdAt || new Date().toISOString(); }
+    raw.customItems = Array.isArray(raw.customItems) ? raw.customItems : [];
+    raw.items = (raw.items && typeof raw.items === 'object') ? raw.items : {};
+    raw.status = STATUS_LABEL[raw.status] ? raw.status : 'attesa';
+    normalizeSensors(raw);
+    const existing = findReport(raw.id);
+    if (existing) {
+      const idx = state.reports.findIndex(r => r.id === raw.id);
+      state.reports[idx] = raw;
+      replaced++;
+    } else {
+      state.reports.push(raw);
+      added++;
+    }
+  }
+  state.reports.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  persist();
+  renderMain();
+  renderList();
+  toast(added + ' aggiunti, ' + replaced + ' aggiornati');
+}
+
+/* ══════════════════════════════════════════
+   UI TRANSIENTE
+   ══════════════════════════════════════════ */
+function toast(msg, type){
+  const wrap = document.getElementById('toast-wrap');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type === 'error' ? ' error' : '');
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+function confirmModal(title, body, confirmLabel){
+  return new Promise(resolve => {
+    const root = document.getElementById('modal-root');
+    root.innerHTML = '<div class="modal-backdrop"></div>' +
+      '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
+        '<h3 id="modal-title">' + esc(title) + '</h3>' +
+        '<p>' + esc(body) + '</p>' +
+        '<div class="modal-actions">' +
+          '<button class="btn ghost small" data-modal-cancel>Annulla</button>' +
+          '<button class="btn danger small" data-modal-confirm>' + esc(confirmLabel || 'Conferma') + '</button>' +
+        '</div>' +
+      '</div>';
+    root.classList.add('open');
+    const close = (v) => { root.classList.remove('open'); root.innerHTML = ''; resolve(v); };
+    root.querySelector('[data-modal-confirm]').addEventListener('click', () => close(true));
+    root.querySelector('[data-modal-cancel]').addEventListener('click', () => close(false));
+    root.querySelector('.modal-backdrop').addEventListener('click', () => close(false));
+  });
+}
+
+
+function batteryCardHTML(r){
+  const b = r.battery || {};
+  const withOpt = (v, val, labels) => {
+    const rows = labels.map(o => '<option value="' + esc(o[0]) + '"' + (v === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('');
+    return '<select class="f-input" data-scope="battery" data-field="state"><option value="">— seleziona —</option>' + rows + '</select>';
+  };
+  const states = withOpt(b.state, 'state', [['ok', 'OK'], ['anomaly', 'Anomalia rilevata'], ['replace', 'Da sostituire']]);
+  return '<section class="card">' +
+    '<div class="card-title"><span class="cmnt">//</span>' + ICONS.clipboard + ' Controllo batteria <span class="n">·</span> componenti laptop</div>' +
+    '<table class="battery-table"><thead><tr><th>Controllo</th><th>Lettura</th></tr></thead><tbody>' +
+      '<tr><th>Stato</th><td>' + states + '</td></tr>' +
+      '<tr><th>Carica residua</th><td><input class="f-input" data-scope="battery" data-field="charge" value="' + esc(b.charge) + '" placeholder="Es. 78 %" inputmode="text" autocomplete="off"></td></tr>' +
+      '<tr><th>Cicli totali</th><td><input class="f-input" data-scope="battery" data-field="cycles" value="' + esc(b.cycles) + '" placeholder="Es. 412" inputmode="numeric" autocomplete="off"></td></tr>' +
+      '<tr><th>Capacità residua</th><td><input class="f-input" data-scope="battery" data-field="capacity" value="' + esc(b.capacity) + '" placeholder="Es. 62 %" inputmode="decimal" autocomplete="off"></td></tr>' +
+      '<tr><th>Nota</th><td><input class="f-input" data-scope="battery" data-field="note" value="' + esc(b.note) + '" placeholder="Es. batteria gonfia, sostituzione prevista…" autocomplete="off"></td></tr>' +
+    '</tbody></table>' +
+  '</section>';
+}
+
+function renderBatteryPrint(r){
+  const b = r.battery;
+  if (!b) return '';
+  const healthLabels = { ok: 'OK', anomaly: 'Anomalia rilevata', replace: 'Da sostituire' };
+  const has = b.state || b.charge || b.cycles || b.capacity || b.note;
+  if (!has) return '';
+  const row = (label, value) => value && value.trim()
+    ? '<tr><td>' + esc(label) + '</td><td>' + esc(value) + '</td></tr>'
+    : '';
+  const rows = [
+    row('Stato batteria', healthLabels[b.state] || b.state),
+    row('Carica residua', b.charge),
+    row('Cicli totali', b.cycles),
+    row('Capacità residua', b.capacity),
+    row('Nota', b.note),
+  ].join('');
+  if (!rows) return '';
+  return '<div class="p-section p-battery-sec"><h2>Controllo batteria</h2><table class="p-battery"><tbody>' + rows + '</tbody></table></div>';
+}
+
+function renderSensorsPrint(r){
+  const s = r.sensors || {};
+  const rows = [
+    ['CPU — a riposo', s.cpuIdle],
+    ['CPU — sotto sforzo', s.cpuLoad],
+    ['GPU — a riposo', s.gpuIdle],
+    ['GPU — sotto sforzo', s.gpuLoad],
+    ['RAM — capacità', s.ramSize],
+    ['RAM — tipo', s.ramType],
+    ['RAM — temperatura', s.ramTemp],
+    ['RAM — test', s.ramTest === 'ok' ? 'OK' : s.ramTest === 'anomaly' ? 'Anomalia rilevata' : s.ramTest === 'replace' ? 'Da sostituire' : ''],
+  ];
+  const filled = rows.filter(([, v]) => (v || '').trim());
+  if (!filled.length) return '';
+  const cells = filled.map(([k, v]) =>
+    '<div class="p-sg"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span></div>'
+  ).join('');
+  return '<div class="p-section p-sensors-sec"><h2>Sensori &amp; temperatura<span class="p-count">CPU / GPU / RAM</span></h2>' +
+    '<div class="p-sensors-grid">' + cells + '</div></div>';
+}
+
+function buildPrintArea(r){
+  const p = progressOf(r);
+
+  const sectionsHtml = DEFAULT_SECTIONS.map((s, i) => {
+    const items = sectionItems(r, s.id);
+    const done = items.filter(i => isDone(r, i.id)).length;
+    const rows = items.map(it => {
+      const d = isDone(r, it.id);
+      const n = noteOf(r, it.id);
+      return '<div class="p-item' + (d ? ' done' : '') + '">' +
+        '<span class="p-box">' + (d ? '✔' : '') + '</span>' +
+        '<div class="p-label">' + esc(it.label) +
+          (n ? '<span class="p-note">Nota: ' + esc(n) + '</span>' : '') +
+        '</div></div>';
+    }).join('');
+    return '<div class="p-section"><h2>' + esc(s.title) + '<span class="p-count">' + done + ' / ' + items.length + '</span></h2>' + rows + '</div>';
+  }).join('');
+
+  const grid = [
+    ['Cliente / Azienda', r.client],
+    ['Modello PC', r.pcModel],
+    ['Seriale', r.serial],
+    ['Tag / Asset', r.assetTag],
+    ['Sistema operativo', r.os],
+    ['Operatore', r.assignedTo],
+    ['Data presa in carico', r.inputDate ? fmtDate(r.inputDate) : ''],
+    ['Data di consegna', r.deliveryDate ? fmtDate(r.deliveryDate) : ''],
+    ['Stato', STATUS_LABEL[r.status]],
+  ].map(([k, v]) => '<div><span class="k">' + esc(k) + '</span><span class="v">' + esc(v || '—') + '</span></div>').join('');
+
+  const sensorsHtml = renderSensorsPrint(r);
+  const batteryHtml = renderBatteryPrint(r);
+
+  const notesHtml = r.notes.trim()
+    ? '<div class="p-generalnotes">' + esc(r.notes) + '</div>'
+    : '<div class="p-generalnotes empty">Nessuna nota generale.</div>';
+
+  const inputNotesHtml = r.inputNotes.trim()
+    ? '<div class="p-section p-input-sec"><h2>Segnalazione cliente</h2><div class="p-inputnote">' + esc(r.inputNotes) + '</div></div>'
+    : '';
+
+  return '<div class="p-sheet">' +
+    '<div class="p-header">' +
+      '<div><div class="p-brand">Scheda di riparazione · Assistenza PC</div><div class="p-title">' + esc(reportTitle(r)) + '</div></div>' +
+      '<div class="p-meta">Generato il ' + new Date().toLocaleString('it-IT') + '<br>Report ' + esc(String(r.id).slice(0, 8)) + '</div>' +
+    '</div>' +
+    '<div class="p-grid">' + grid + '</div>' +
+    '<div class="p-progress">Avanzamento checklist: ' + p.done + ' di ' + p.total + ' voci (' + p.pct + '%)</div>' +
+    inputNotesHtml +
+    sensorsHtml +
+    batteryHtml +
+    '<div class="p-sections">' + sectionsHtml + '</div>' +
+    '<div class="p-section p-notes-sec"><h2>Note generali</h2>' + notesHtml + '</div>' +
+    '<div class="p-sig"><div><div class="p-sigline">' + esc(r.signature || '') + '</div><div class="k">Firma cliente / consegnatario</div></div>' +
+      '<div><div class="p-sigline">' + (r.deliveryDate || '') + '</div><div class="k">Data di consegna</div></div></div>' +
+    '<div class="p-footer">Scheda di riparazione PC — generato offline da SchedaRiparazionePC · ' + new Date().toLocaleString('it-IT') + '</div>' +
+  '</div>';
+}
+
+function fitPrintToPage(area){
+  const sheet = area.querySelector('.p-sheet');
+  if (!sheet) return;
+  // budget sicuro per una pagina A4 in altezza (@96dpi): contenuto di circa 112px
+  const avail = 1030;
+  const h = sheet.getBoundingClientRect().height;
+  if (h > avail){
+    const scale = Math.max(0.35, avail / h);
+    sheet.style.transform = 'scale(' + scale.toFixed(4) + ')';
+    sheet.style.transformOrigin = 'top left';
+    sheet.style.height = Math.ceil(h * scale) + 'px';
+  } else {
+    sheet.style.transform = '';
+    sheet.style.transformOrigin = '';
+    sheet.style.height = '';
+  }
+  // pulizia allo scroll per evitare bordi neri nel PDF
+  area.scrollTop = 0;
+}
+
+function printReport(){
+  const r = currentReport();
+  if (!r) return;
+  const area = document.getElementById('print-area');
+  area.innerHTML = buildPrintArea(r);
+  const onBefore = () => {
+    fitPrintToPage(area);
+    window.removeEventListener('beforeprint', onBefore);
+  };
+  const onAfter = () => {
+    const sheet = area.querySelector('.p-sheet');
+    if (sheet){ sheet.style.transform = ''; sheet.style.transformOrigin = ''; sheet.style.height = ''; }
+  };
+  window.addEventListener('beforeprint', onBefore);
+  window.addEventListener('afterprint', onAfter, { once: true });
+  window.print();
+}
+
+/* ══════════════════════════════════════════
+   WIRING GLOBALE
+   ══════════════════════════════════════════ */
+document.getElementById('btn-new').addEventListener('click', createReport);
+document.getElementById('btn-backup').addEventListener('click', exportBackup);
+document.getElementById('btn-import').addEventListener('click', triggerImport);
+document.getElementById('file-input').addEventListener('change', ev => {
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try { importReports(reader.result); }
+    catch (e) { toast('File non valido: ' + e.message, 'error'); }
+  };
+  reader.readAsText(file);
+});
+document.getElementById('search').addEventListener('input', ev => {
+  state.search = ev.target.value;
+  renderList();
+});
+document.getElementById('report-list').addEventListener('click', ev => {
+  const btn = ev.target.closest('.report-item');
+  if (!btn) return;
+  state.currentId = btn.getAttribute('data-id');
+  renderMain();
+});
+document.addEventListener('keydown', ev => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === 's') { ev.preventDefault(); persist(); toast('Report salvato'); }
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === 'p') { ev.preventDefault(); printReport(); }
+  if (ev.key === 'n' && !ev.ctrlKey && !ev.metaKey && !ev.altKey && document.activeElement === document.body) { createReport(); }
+});
+
+/* ══════════════════════════════════════════
+   AVVIO
+   ══════════════════════════════════════════ */
+loadAll();
+renderMain();
+renderList();
+</script>
+</body>
+</html>
